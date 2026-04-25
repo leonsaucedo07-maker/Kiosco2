@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiosco Pro Cloud</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore-compat.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:system-ui;
+  background:#0b1220;
+  color:white;
+}
+
+header{
+  padding:15px;
+  text-align:center;
+  background:#070b14;
+  font-weight:bold;
+}
+
+.screen{ padding:15px; }
+
+.card{
+  background:#111a2e;
+  padding:12px;
+  margin-bottom:10px;
+  border-radius:10px;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  margin-top:5px;
+  border:none;
+  border-radius:8px;
+  background:#22c55e;
+  color:black;
+  font-weight:bold;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  margin-bottom:8px;
+  border-radius:8px;
+  border:none;
+}
+
+.item{
+  background:#0a1020;
+  padding:10px;
+  margin-top:5px;
+  border-radius:8px;
+}
+</style>
+</head>
+
+<body>
+
+<header>🧾 Kiosco Cloud</header>
+
+<div class="screen">
+
+<div class="card">
+<h3>Productos</h3>
+<input id="name" placeholder="Nombre">
+<input id="price" placeholder="Precio">
+<input id="stock" placeholder="Stock">
+<button onclick="addProduct()">Agregar</button>
+</div>
+
+<div class="card">
+<h3>Lista</h3>
+<div id="list"></div>
+</div>
+
+<div class="card">
+<h3>Venta</h3>
+<input id="monto" placeholder="Monto venta">
+<input id="fecha" placeholder="YYYY-MM-DD (opcional)">
+<button onclick="saveSale()">Guardar venta</button>
+</div>
+
+<div class="card">
+<h3>Ventas</h3>
+<div id="sales"></div>
+</div>
+
+</div>
+
+<script>
+// 🔥 CONFIG FIREBASE (TENÉS QUE PONER LA TUYA)
+const firebaseConfig = {
+  apiKey: "TU_API_KEY",
+  authDomain: "TU_AUTH_DOMAIN",
+  projectId: "TU_PROJECT_ID",
+  storageBucket: "TU_STORAGE",
+  messagingSenderId: "TU_ID",
+  appId: "TU_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ================= PRODUCTOS =================
+
+async function addProduct(){
+  let name=document.getElementById("name").value;
+  let price=parseInt(document.getElementById("price").value);
+  let stock=parseInt(document.getElementById("stock").value);
+
+  if(!name||!price||!stock)return;
+
+  await db.collection("productos").add({
+    name,price,stock
+  });
+
+  loadProducts();
+}
+
+async function loadProducts(){
+  let snap=await db.collection("productos").get();
+  let html="";
+
+  snap.forEach(doc=>{
+    let d=doc.data();
+    html+=`<div class="item">${d.name} - $${d.price} - Stock ${d.stock}</div>`;
+  });
+
+  document.getElementById("list").innerHTML=html;
+}
+
+// ================= VENTAS =================
+
+async function saveSale(){
+  let monto=parseInt(document.getElementById("monto").value);
+
+  let fecha=document.getElementById("fecha").value;
+  if(!fecha){
+    fecha=new Date().toISOString().split("T")[0];
+  }
+
+  await db.collection("ventas").add({
+    monto,
+    fecha,
+    hora:new Date().toLocaleTimeString()
+  });
+
+  loadSales();
+}
+
+async function loadSales(){
+  let snap=await db.collection("ventas").get();
+  let html="";
+
+  snap.forEach(doc=>{
+    let d=doc.data();
+    html+=`<div class="item">$${d.monto} - ${d.fecha} ${d.hora}</div>`;
+  });
+
+  document.getElementById("sales").innerHTML=html;
+}
+
+// INIT
+loadProducts();
+loadSales();
+
+</script>
+
+</body>
+</html>
